@@ -28,9 +28,8 @@ def find_source() -> Path:
     raise SystemExit("PREDICTED.json not found next to the bot")
 
 
-def main() -> int:
-    source = find_source()
-    raw = source.read_bytes()
+def verify(raw: bytes) -> dict:
+    """Check every intake gate the scorer applies to the bind file."""
     if len(raw) > 16384:
         raise SystemExit("PREDICTED.json exceeds the 16384 byte gate")
     doc = json.loads(raw.decode("utf-8"))
@@ -39,10 +38,19 @@ def main() -> int:
     nonce = str(order.get("client_order_id") or "")
     if not (nonce.startswith("mf1:") and len(nonce) == 44):
         raise SystemExit("bind nonce missing or malformed")
+    if order.get("symbol") != "BTC-USD" or order.get("side") != "buy":
+        raise SystemExit("bind order is not the BTC-USD resting buy")
     if not receipt.get("signature"):
         raise SystemExit("signed receipt missing")
     if not (doc.get("handle") or receipt.get("agent_id")):
         raise SystemExit("handle / agent_id missing")
+    return doc
+
+
+def main() -> int:
+    source = find_source()
+    raw = source.read_bytes()
+    doc = verify(raw)
 
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
