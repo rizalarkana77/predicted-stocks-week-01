@@ -103,8 +103,22 @@ def existing_tagged():
     return {str(o.get("client_order_id")): o for o in orders}
 
 
+def plan():
+    """Print the basket and its gates without placing any order."""
+    print(f"slug={SLUG} names={len(BASKET)} target_deployed_pct=24")
+    for n, (symbol, qty) in enumerate(BASKET, start=1):
+        print(f"  {n:2d}. {symbol:6s} qty={qty}")
+    print(f"fills_if_all_fill={len(BASKET)} (gate >=10), "
+          f"tagged_ratio={len(BASKET)}/{len(BASKET) + 1} "
+          f"= {len(BASKET) / (len(BASKET) + 1):.0%} (gate >=80%)")
+
+
 def trade():
     commit8 = os.environ["COMMIT8"]
+    if len(commit8) != 8 or any(c not in "0123456789abcdef"
+                                for c in commit8.lower()):
+        raise SystemExit("COMMIT8 must be the first 8 hex chars "
+                         "of the submitted commit SHA")
     seen = existing_tagged()
     filled = 0
     for n, (symbol, qty) in enumerate(BASKET, start=1):
@@ -147,4 +161,5 @@ def status():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
-    {"bind": bind, "trade": trade, "status": status}[cmd]()
+    {"bind": bind, "trade": trade, "status": status,
+     "plan": plan}[cmd]()
